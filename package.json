@@ -13,9 +13,5 @@
     "db:logs": "docker-compose logs -f postgres",
     "backend:dev": "cd backend && npm run start:dev",
     "mobile:dev": "cd apps/mobile && npx expo start"
-  },
-  "overrides": {
-    "react": "19.2.3",
-    "react-dom": "19.2.3"
   }
 }
