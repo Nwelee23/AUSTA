@@ -1,0 +1,78 @@
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { UserEntity, UserRole } from '../users/entities/user.entity';
+import { OtpService } from './otp.service';
+import { SendOtpDto } from './dto/send-otp.dto';
+import { VerifyOtpDto } from './dto/verify-otp.dto';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    @InjectRepository(UserEntity)
+    private usersRepo: Repository<UserEntity>,
+    private jwtService: JwtService,
+    private otpService: OtpService,
+  ) {}
+
+  async sendOtp(dto: SendOtpDto): Promise<{ message: string }> {
+    const phone = dto.phone.trim();
+    this.otpService.generate(phone);
+    return { message: 'تم إرسال رمز التحقق' };
+  }
+
+  async verifyOtp(dto: VerifyOtpDto): Promise<{
+    accessToken: string;
+    user: Partial<UserEntity>;
+    isNewUser: boolean;
+  }> {
+    const phone = dto.phone.trim();
+    const valid = this.otpService.verify(phone, dto.code);
+    if (!valid) throw new UnauthorizedException('رمز التحقق غير صحيح أو منتهي الصلاحية');
+
+    let user = await this.usersRepo.findOne({ where: { phone } });
+    let isNewUser = false;
+
+    if (!user) {
+      // مستخدم جديد — نحتاج اسمه ودوره
+      if (!dto.name || !dto.role) {
+        throw new BadRequestException('الاسم والدور مطلوبان للمستخدم الجديد');
+      }
+      if (!Object.values(UserRole).includes(dto.role)) {
+        throw new BadRequestException('الدور غير صحيح');
+      }
+      user = this.usersRepo.create({
+        phone,
+        name: dto.name,
+        role: dto.role,
+        isVerified: true,
+      });
+      await this.usersRepo.save(user);
+      isNewUser = true;
+    } else {
+      user.isVerified = true;
+      await this.usersRepo.save(user);
+    }
+
+    const payload = { sub: user.id, phone: user.phone, role: user.role };
+    const accessToken = this.jwtService.sign(payload);
+
+    const { ...safeUser } = user;
+    return { accessToken, user: safeUser, isNewUser };
+  }
+
+  async getProfile(userId: string): Promise<UserEntity> {
+    const user = await this.usersRepo.findOne({
+      where: { id: userId },
+      relations: { craftsman: { category: true } },
+    });
+    if (!user) throw new UnauthorizedException('المستخدم غير موجود');
+    return user;
+  }
+}
