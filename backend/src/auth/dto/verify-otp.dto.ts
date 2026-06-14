@@ -5,7 +5,7 @@ import { UserRole } from '../../users/entities/user.entity';
 export class VerifyOtpDto {
   @ApiProperty({ example: '07801234567' })
   @IsString()
-  @Matches(/^07[3-9]\d{8}$/, { message: 'رقم الموبايل غير صحيح' })
+  @Matches(/^07\d{9}$/, { message: 'رقم الموبايل غير صحيح' })
   phone: string;
 
   @ApiProperty({ example: '1234', description: 'رمز OTP (1234 في التطوير)' })

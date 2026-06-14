@@ -1,19 +1,26 @@
-import { render, screen, fireEvent } from '@testing-library/react-native';
+import { screen, fireEvent } from '@testing-library/react-native';
 import WelcomeScreen from '../app/(auth)/welcome';
+import { renderWithProviders } from '../src/test/test-utils';
 
 const mockPush = jest.fn();
+const mockReplace = jest.fn();
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+}));
+
+jest.mock('../src/api/auth', () => ({
+  login: jest.fn(),
 }));
 
 describe('WelcomeScreen', () => {
   beforeEach(() => {
     mockPush.mockClear();
+    mockReplace.mockClear();
   });
 
   it('renders the Arabic branding and role buttons', async () => {
-    await render(<WelcomeScreen />);
+    await renderWithProviders(<WelcomeScreen />);
 
     expect(screen.getByText('أُسطى')).toBeTruthy();
     expect(screen.getByText('منصة تربطك بأفضل الحِرفيين في النجف')).toBeTruthy();
@@ -22,7 +29,7 @@ describe('WelcomeScreen', () => {
   });
 
   it('navigates to /phone with the client role', async () => {
-    await render(<WelcomeScreen />);
+    await renderWithProviders(<WelcomeScreen />);
 
     await fireEvent.press(screen.getByText('أبحث عن حِرفي'));
 
@@ -30,7 +37,7 @@ describe('WelcomeScreen', () => {
   });
 
   it('navigates to /phone with the craftsman role', async () => {
-    await render(<WelcomeScreen />);
+    await renderWithProviders(<WelcomeScreen />);
 
     await fireEvent.press(screen.getByText('أنا حِرفي وأقدّم خدمة'));
 

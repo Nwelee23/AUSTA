@@ -1,12 +1,16 @@
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../src/components/Button';
 import { TextField } from '../../../src/components/TextField';
 import { StatusBadge } from '../../../src/components/StatusBadge';
+import { BookingStepper } from '../../../src/components/BookingStepper';
 import { RatingStars } from '../../../src/components/RatingStars';
+import { GradientHeader } from '../../../src/components/GradientHeader';
+import { Card } from '../../../src/components/Card';
+import { Avatar } from '../../../src/components/Avatar';
+import { Skeleton } from '../../../src/components/Skeleton';
 import { getBooking, updateBookingStatus, completeBooking } from '../../../src/api/bookings';
 import { BookingStatus, PaymentMethod } from '../../../src/types';
 
@@ -15,8 +19,16 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   [PaymentMethod.ONLINE]: 'دفع إلكتروني',
 };
 
+function InfoRow({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
+  return (
+    <View className="border-b border-ink-50 pb-2.5">
+      <Text className="text-right text-xs text-ink-400">{label}</Text>
+      <Text className={`text-right ${danger ? 'text-red-600' : 'text-ink-800'}`}>{value}</Text>
+    </View>
+  );
+}
+
 export default function CraftsmanBookingDetailScreen() {
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
 
@@ -53,67 +65,74 @@ export default function CraftsmanBookingDetailScreen() {
 
   if (isLoading || !booking) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator color="#f97316" />
-      </SafeAreaView>
+      <View className="flex-1 bg-ink-50">
+        <GradientHeader title="تفاصيل الطلب" showBack />
+        <View className="gap-4 px-4 pt-5">
+          <Card className="gap-3">
+            <Skeleton className="h-5 w-40 self-end" />
+            <Skeleton className="h-3 w-24 self-end" />
+          </Card>
+          <Card className="gap-2">
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-2/3 self-end" />
+          </Card>
+        </View>
+      </View>
     );
   }
 
+  const callClient = () => Linking.openURL(`tel:${booking.client.phone}`);
+
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-white">
-      <View className="flex-row items-center gap-3 px-5 py-3">
-        <Pressable onPress={() => router.back()}>
-          <Text className="text-2xl text-ink-700">→</Text>
-        </Pressable>
-        <Text className="text-lg font-bold text-ink-900">تفاصيل الطلب</Text>
-      </View>
+    <View className="flex-1 bg-ink-50">
+      <GradientHeader title="تفاصيل الطلب" showBack />
 
-      <ScrollView className="flex-1 px-5" contentContainerClassName="gap-4 pb-6">
-        <View className="flex-row-reverse items-center justify-between">
-          <View className="items-end">
-            <Text className="text-lg font-bold text-ink-900">{booking.client.name}</Text>
-            <Text className="text-sm text-ink-500">{booking.client.phone}</Text>
-          </View>
-          <StatusBadge status={booking.status} />
-        </View>
-
-        <View className="gap-3 rounded-2xl bg-ink-50 p-4">
-          <View>
-            <Text className="text-right text-xs text-ink-400">الوصف</Text>
-            <Text className="text-right text-ink-800">{booking.description}</Text>
-          </View>
-          <View>
-            <Text className="text-right text-xs text-ink-400">المنطقة</Text>
-            <Text className="text-right text-ink-800">{booking.district}</Text>
-          </View>
-          {booking.address ? (
-            <View>
-              <Text className="text-right text-xs text-ink-400">العنوان</Text>
-              <Text className="text-right text-ink-800">{booking.address}</Text>
+      <ScrollView className="flex-1 px-4" contentContainerClassName="gap-4 pb-8 pt-5">
+        <Card>
+          <View className="flex-row items-center justify-between">
+            <StatusBadge status={booking.status} />
+            <View className="flex-row items-center gap-2">
+              <View className="items-end">
+                <Text className="text-lg font-bold text-ink-900">{booking.client.name}</Text>
+                <Text className="text-sm text-ink-500">{booking.client.phone}</Text>
+              </View>
+              <Avatar label={booking.client.name?.charAt(0) ?? '؟'} size={48} />
             </View>
-          ) : null}
-          <View>
-            <Text className="text-right text-xs text-ink-400">طريقة الدفع</Text>
-            <Text className="text-right text-ink-800">{PAYMENT_LABELS[booking.paymentMethod]}</Text>
           </View>
+          <Pressable
+            onPress={callClient}
+            className="mt-3 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-50 py-3 active:bg-primary-100"
+          >
+            <Text className="font-bold text-primary-700">📞 اتصل بالعميل</Text>
+          </Pressable>
+        </Card>
+
+        <Card>
+          <BookingStepper status={booking.status} />
+        </Card>
+
+        <Card className="gap-2.5">
+          <InfoRow label="الوصف" value={booking.description} />
+          <InfoRow label="المنطقة" value={booking.district} />
+          {booking.address ? <InfoRow label="العنوان" value={booking.address} /> : null}
+          {booking.nearestLandmark ? <InfoRow label="أقرب نقطة دالة" value={booking.nearestLandmark} /> : null}
+          <InfoRow label="طريقة الدفع" value={PAYMENT_LABELS[booking.paymentMethod]} />
           <View>
             <Text className="text-right text-xs text-ink-400">تاريخ الطلب</Text>
-            <Text className="text-right text-ink-800">
-              {new Date(booking.createdAt).toLocaleString('ar-IQ')}
-            </Text>
+            <Text className="text-right text-ink-800">{new Date(booking.createdAt).toLocaleString('ar-IQ')}</Text>
           </View>
-        </View>
+        </Card>
 
         {booking.status === BookingStatus.PENDING ? (
           <View className="gap-3">
             <Button title="قبول الطلب" onPress={() => acceptMutation.mutate()} loading={acceptMutation.isPending} />
-
             {!showRejectForm ? (
               <Button title="رفض الطلب" variant="outline" onPress={() => setShowRejectForm(true)} />
             ) : (
-              <View className="gap-2">
+              <Card className="gap-2">
                 <TextField
-                  placeholder="سبب الرفض (اختياري)"
+                  label="سبب الرفض (اختياري)"
+                  placeholder="مثال: مشغول هذا اليوم"
                   value={rejectionReason}
                   onChangeText={setRejectionReason}
                 />
@@ -123,7 +142,7 @@ export default function CraftsmanBookingDetailScreen() {
                   onPress={() => rejectMutation.mutate()}
                   loading={rejectMutation.isPending}
                 />
-              </View>
+              </Card>
             )}
           </View>
         ) : null}
@@ -133,22 +152,20 @@ export default function CraftsmanBookingDetailScreen() {
         ) : null}
 
         {booking.status === BookingStatus.REJECTED && booking.rejectionReason ? (
-          <View>
+          <Card>
             <Text className="text-right text-xs text-ink-400">سبب الرفض</Text>
             <Text className="text-right text-red-600">{booking.rejectionReason}</Text>
-          </View>
+          </Card>
         ) : null}
 
         {booking.status === BookingStatus.COMPLETED && booking.review ? (
-          <View className="gap-2 rounded-2xl border border-ink-100 p-4">
+          <Card className="gap-2">
             <Text className="text-right text-base font-bold text-ink-900">تقييم العميل</Text>
             <RatingStars rating={booking.review.rating} size={20} />
-            {booking.review.comment ? (
-              <Text className="text-right text-ink-600">{booking.review.comment}</Text>
-            ) : null}
-          </View>
+            {booking.review.comment ? <Text className="text-right text-ink-600">{booking.review.comment}</Text> : null}
+          </Card>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

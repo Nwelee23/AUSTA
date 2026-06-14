@@ -31,7 +31,8 @@
         {
           "photosPermission": "نحتاج للوصول إلى الصور لرفع صور أعمالك السابقة."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ]
   }
 }

@@ -8,7 +8,7 @@ export function ensureRTL() {
   if (!I18nManager.isRTL) {
     I18nManager.allowRTL(true);
     I18nManager.forceRTL(true);
-    if (__DEV__) {
+    if (__DEV__ && typeof DevSettings?.reload === 'function') {
       DevSettings.reload();
     }
   }

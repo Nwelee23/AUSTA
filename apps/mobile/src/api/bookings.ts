@@ -6,6 +6,7 @@ export interface CreateBookingInput {
   description: string;
   district: string;
   address?: string;
+  nearestLandmark?: string;
   preferredTime?: string;
   paymentMethod?: PaymentMethod;
 }

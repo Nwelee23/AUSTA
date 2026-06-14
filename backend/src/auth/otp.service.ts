@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { sendOtpViaWhatsApp } from './notifiers/whatsapp-otp.provider';
 
 /**
  * خدمة OTP — وهمية في التطوير (رمز ثابت 1234)
- * في الإنتاج: استبدل بـ Twilio / مزوّد SMS عراقي
+ * في الإنتاج: يُرسل عبر واتساب إن تم ضبط WHATSAPP_API_TOKEN/WHATSAPP_PHONE_NUMBER_ID
  */
 @Injectable()
 export class OtpService {
@@ -22,10 +23,20 @@ export class OtpService {
 
     this.logger.log(`OTP for ${phone}: ${code} (expires: ${expiresAt.toISOString()})`);
 
-    // TODO في الإنتاج: أرسل SMS حقيقي
-    // await this.smsProvider.send(phone, `رمز التحقق الخاص بك: ${code}`);
-
     return code;
+  }
+
+  /**
+   * يحاول إرسال رمز التحقق عبر واتساب بالإنتاج. لا يُستخدم نتيجتها لإيقاف
+   * تسجيل الدخول — الرمز صالح بالفعل عبر otpStore بغض النظر عن نتيجة الإرسال.
+   */
+  async notify(phone: string, code: string): Promise<void> {
+    if (process.env.NODE_ENV !== 'production') return;
+
+    const sent = await sendOtpViaWhatsApp(phone, code);
+    if (!sent) {
+      this.logger.warn(`Falling back to log-only OTP delivery for ${phone}`);
+    }
   }
 
   verify(phone: string, code: string): boolean {

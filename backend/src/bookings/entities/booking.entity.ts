@@ -55,6 +55,9 @@ export class BookingEntity {
   @Column({ type: 'text', nullable: true })
   address: string;
 
+  @Column({ type: 'text', nullable: true })
+  nearestLandmark: string;
+
   @Column({ nullable: true })
   preferredTime: Date;
 

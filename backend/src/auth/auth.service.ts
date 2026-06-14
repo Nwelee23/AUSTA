@@ -11,6 +11,7 @@ import { UserEntity, UserRole } from '../users/entities/user.entity';
 import { OtpService } from './otp.service';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { LoginDto } from './dto/login.dto';
 
 @Injectable()
 export class AuthService {
@@ -23,8 +24,46 @@ export class AuthService {
 
   async sendOtp(dto: SendOtpDto): Promise<{ message: string }> {
     const phone = dto.phone.trim();
-    this.otpService.generate(phone);
+    const code = this.otpService.generate(phone);
+    void this.otpService.notify(phone, code);
     return { message: 'تم إرسال رمز التحقق' };
+  }
+
+  /**
+   * تسجيل دخول مبسّط بدون OTP — للتجربة والاستخدام السريع.
+   * مستخدم موجود: يُعيد التوكن فوراً. مستخدم جديد: يحتاج اسماً ودوراً لإنشائه.
+   */
+  async login(dto: LoginDto): Promise<{
+    accessToken: string;
+    user: Partial<UserEntity>;
+    isNewUser: boolean;
+  }> {
+    const phone = dto.phone.trim();
+    let user = await this.usersRepo.findOne({ where: { phone } });
+    let isNewUser = false;
+
+    if (!user) {
+      if (!dto.name || !dto.role) {
+        throw new BadRequestException('الاسم والدور مطلوبان للمستخدم الجديد');
+      }
+      if (!Object.values(UserRole).includes(dto.role)) {
+        throw new BadRequestException('الدور غير صحيح');
+      }
+      user = this.usersRepo.create({
+        phone,
+        name: dto.name.trim(),
+        role: dto.role,
+        isVerified: true,
+      });
+      await this.usersRepo.save(user);
+      isNewUser = true;
+    }
+
+    const payload = { sub: user.id, phone: user.phone, role: user.role };
+    const accessToken = this.jwtService.sign(payload);
+
+    const { ...safeUser } = user;
+    return { accessToken, user: safeUser, isNewUser };
   }
 
   async verifyOtp(dto: VerifyOtpDto): Promise<{

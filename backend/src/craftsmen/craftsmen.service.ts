@@ -43,7 +43,7 @@ export class CraftsmenService {
     }
     if (filter.search) {
       query.andWhere(
-        '(user.name ILIKE :search OR c.bio ILIKE :search)',
+        '(user.name ILIKE :search OR c.bio ILIKE :search OR category.nameAr ILIKE :search OR category.synonyms ILIKE :search)',
         { search: `%${filter.search}%` },
       );
     }

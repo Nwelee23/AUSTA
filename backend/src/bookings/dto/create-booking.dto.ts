@@ -1,4 +1,4 @@
-import { IsString, IsUUID, IsOptional, IsDateString, IsEnum, Length } from 'class-validator';
+import { IsString, IsUUID, IsOptional, IsDateString, IsEnum, Length, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaymentMethod } from '../entities/booking.entity';
 
@@ -21,6 +21,12 @@ export class CreateBookingDto {
   @IsOptional()
   @IsString()
   address?: string;
+
+  @ApiPropertyOptional({ example: 'قرب جامع الحيدرية' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  nearestLandmark?: string;
 
   @ApiPropertyOptional({ example: '2024-12-01T10:00:00Z' })
   @IsOptional()

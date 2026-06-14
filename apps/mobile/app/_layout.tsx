@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { queryClient } from '../src/api/query-client';
 import { useAuthStore } from '../src/store/auth-store';
 import { ensureRTL } from '../src/lib/rtl';
+import { BookingQueueSync } from '../src/components/BookingQueueSync';
 
 ensureRTL();
 
@@ -25,7 +26,8 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false }} />
+        <BookingQueueSync />
+        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_left' }} />
       </QueryClientProvider>
     </SafeAreaProvider>
   );

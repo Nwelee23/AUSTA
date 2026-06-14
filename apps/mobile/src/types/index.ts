@@ -36,6 +36,7 @@ export interface Category {
   icon?: string | null;
   isActive: boolean;
   sortOrder: number;
+  synonyms?: string[] | null;
 }
 
 export interface Craftsman {
@@ -66,6 +67,7 @@ export interface Booking {
   description: string;
   district: string;
   address?: string | null;
+  nearestLandmark?: string | null;
   preferredTime?: string | null;
   status: BookingStatus;
   paymentMethod: PaymentMethod;

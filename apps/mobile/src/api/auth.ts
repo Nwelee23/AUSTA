@@ -18,6 +18,17 @@ export interface VerifyOtpResponse {
   isNewUser: boolean;
 }
 
+export interface LoginInput {
+  phone: string;
+  name?: string;
+  role?: UserRole;
+}
+
+export async function login(input: LoginInput): Promise<VerifyOtpResponse> {
+  const { data } = await apiClient.post('/auth/login', input);
+  return data;
+}
+
 export async function sendOtp(input: SendOtpInput): Promise<{ message: string }> {
   const { data } = await apiClient.post('/auth/send-otp', input);
   return data;

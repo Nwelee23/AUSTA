@@ -1,12 +1,18 @@
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../src/components/Button';
 import { RatingStars } from '../../../src/components/RatingStars';
+import { GradientHeader } from '../../../src/components/GradientHeader';
+import { Card } from '../../../src/components/Card';
+import { Avatar } from '../../../src/components/Avatar';
+import { Skeleton } from '../../../src/components/Skeleton';
+import { CraftsmanBadges } from '../../../src/components/CraftsmanBadges';
+import { PulseView } from '../../../src/components/motion';
 import { getCraftsman } from '../../../src/api/craftsmen';
 import { getCraftsmanReviews } from '../../../src/api/reviews';
 import { API_URL } from '../../../src/constants/config';
+import { floatShadow } from '../../../src/lib/shadow';
 
 export default function CraftsmanProfileScreen() {
   const router = useRouter();
@@ -25,9 +31,21 @@ export default function CraftsmanProfileScreen() {
 
   if (isLoading || !craftsman) {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator color="#f97316" />
-      </SafeAreaView>
+      <View className="flex-1 bg-ink-50">
+        <GradientHeader title="ملف الحِرفي" showBack />
+        <View className="gap-4 px-4 pt-4">
+          <Card className="items-center gap-3">
+            <Skeleton className="h-20 w-20 rounded-full" />
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-3 w-28" />
+          </Card>
+          <Card className="gap-2">
+            <Skeleton className="h-3 w-24 self-end" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-2/3 self-end" />
+          </Card>
+        </View>
+      </View>
     );
   }
 
@@ -37,19 +55,20 @@ export default function CraftsmanProfileScreen() {
     }
   };
 
-  return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-white">
-      <View className="flex-row items-center gap-3 px-5 py-3">
-        <Pressable onPress={() => router.back()}>
-          <Text className="text-2xl text-ink-700">→</Text>
-        </Pressable>
-        <Text className="text-lg font-bold text-ink-900">ملف الحِرفي</Text>
-      </View>
+  const openMaps = () => {
+    const query = encodeURIComponent(`${craftsman.district} النجف العراق`);
+    Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+  };
 
-      <ScrollView className="flex-1 px-5" contentContainerClassName="pb-32">
-        <View className="items-center py-4">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-primary-50">
-            <Text className="text-4xl">{craftsman.category.icon}</Text>
+  return (
+    <View className="flex-1 bg-ink-50">
+      <GradientHeader title="ملف الحِرفي" showBack />
+
+      <ScrollView className="flex-1 px-4" contentContainerClassName="pb-32 pt-4 gap-4">
+        {/* بطاقة التعريف */}
+        <Card className="items-center">
+          <View className="-mt-12">
+            <Avatar icon={craftsman.category.icon ?? '🛠️'} size={88} />
           </View>
           <Text className="mt-3 text-xl font-extrabold text-ink-900">{craftsman.user?.name}</Text>
           <Text className="text-ink-500">
@@ -58,63 +77,79 @@ export default function CraftsmanProfileScreen() {
           <View className="mt-2">
             <RatingStars rating={Number(craftsman.ratingAvg)} count={craftsman.ratingCount} size={18} />
           </View>
+          <CraftsmanBadges craftsman={craftsman} className="mt-3 justify-center" />
           {craftsman.priceRange ? (
-            <Text className="mt-2 text-sm text-primary-600">{craftsman.priceRange}</Text>
+            <View className="mt-2 rounded-full bg-primary-50 px-3 py-1">
+              <Text className="text-sm font-bold text-primary-700">{craftsman.priceRange}</Text>
+            </View>
           ) : null}
-        </View>
+        </Card>
+
+        <Card onPress={openMaps}>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-lg">🗺️</Text>
+            <View className="flex-1 items-end">
+              <Text className="text-sm font-bold text-ink-900">الموقع: {craftsman.district}</Text>
+              <Text className="text-xs text-primary-600">اضغط لفتح المنطقة في خرائط Google ←</Text>
+            </View>
+          </View>
+        </Card>
 
         {craftsman.bio ? (
-          <View className="mt-2 rounded-2xl bg-ink-50 p-4">
-            <Text className="text-right text-ink-700">{craftsman.bio}</Text>
-          </View>
+          <Card>
+            <Text className="mb-1 text-right text-sm font-bold text-ink-900">نبذة</Text>
+            <Text className="text-right leading-6 text-ink-600">{craftsman.bio}</Text>
+          </Card>
         ) : null}
 
         {craftsman.whatsapp ? (
-          <Pressable onPress={openWhatsapp} className="mt-4 items-center rounded-xl border border-green-500 py-3">
-            <Text className="font-bold text-green-600">تواصل عبر واتساب</Text>
+          <Pressable
+            onPress={openWhatsapp}
+            style={floatShadow}
+            className="flex-row items-center justify-center gap-2 rounded-2xl bg-green-500 py-4 active:bg-green-600"
+          >
+            <Text className="text-base font-bold text-white">💬 تواصل عبر واتساب</Text>
           </Pressable>
         ) : null}
 
         {craftsman.portfolioUrls && craftsman.portfolioUrls.length > 0 ? (
-          <View className="mt-5">
+          <View>
             <Text className="mb-2 text-right text-base font-bold text-ink-900">أعمال سابقة</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row-reverse">
               {craftsman.portfolioUrls.map((url) => (
-                <Image
-                  key={url}
-                  source={{ uri: `${API_URL}${url}` }}
-                  className="mr-3 h-28 w-28 rounded-xl bg-ink-100"
-                />
+                <Image key={url} source={{ uri: `${API_URL}${url}` }} className="mr-3 h-28 w-28 rounded-2xl bg-ink-100" />
               ))}
             </ScrollView>
           </View>
         ) : null}
 
-        <View className="mt-5">
+        <View>
           <Text className="mb-2 text-right text-base font-bold text-ink-900">التقييمات</Text>
           {!reviews || reviews.length === 0 ? (
-            <Text className="text-right text-ink-400">لا توجد تقييمات بعد</Text>
+            <Card>
+              <Text className="text-right text-ink-400">لا توجد تقييمات بعد</Text>
+            </Card>
           ) : (
             <View className="gap-3">
               {reviews.map((review) => (
-                <View key={review.id} className="rounded-xl border border-ink-100 p-3">
+                <Card key={review.id}>
                   <RatingStars rating={review.rating} />
-                  {review.comment ? (
-                    <Text className="mt-1 text-right text-ink-600">{review.comment}</Text>
-                  ) : null}
-                </View>
+                  {review.comment ? <Text className="mt-1.5 text-right text-ink-600">{review.comment}</Text> : null}
+                </Card>
               ))}
             </View>
           )}
         </View>
       </ScrollView>
 
-      <View className="absolute bottom-0 left-0 right-0 border-t border-ink-100 bg-white px-5 py-4">
-        <Button
-          title="اطلب الخدمة"
-          onPress={() => router.push({ pathname: '/booking/[craftsmanId]', params: { craftsmanId: craftsman.id } })}
-        />
+      <View className="absolute bottom-0 left-0 right-0 border-t border-ink-100 bg-white px-5 pb-7 pt-4">
+        <PulseView>
+          <Button
+            title="اطلب الخدمة"
+            onPress={() => router.push({ pathname: '/booking/[craftsmanId]', params: { craftsmanId: craftsman.id } })}
+          />
+        </PulseView>
       </View>
-    </SafeAreaView>
+    </View>
   );
 }

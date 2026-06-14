@@ -25,6 +25,9 @@ export class CategoryEntity {
   @Column({ default: 0 })
   sortOrder: number;
 
+  @Column({ type: 'simple-array', nullable: true })
+  synonyms: string[];
+
   @OneToMany(() => CraftsmanEntity, (craftsman) => craftsman.category)
   craftsmen: CraftsmanEntity[];
 

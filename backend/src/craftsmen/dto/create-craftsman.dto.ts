@@ -30,6 +30,6 @@ export class CreateCraftsmanDto {
 
   @ApiPropertyOptional({ example: '07801234567' })
   @IsOptional()
-  @Matches(/^07[3-9]\d{8}$/, { message: 'رقم واتساب غير صحيح' })
+  @Matches(/^07\d{9}$/, { message: 'رقم واتساب غير صحيح' })
   whatsapp?: string;
 }

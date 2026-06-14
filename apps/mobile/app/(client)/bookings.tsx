@@ -1,9 +1,14 @@
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { StatusBadge } from '../../src/components/StatusBadge';
 import { BottomNav } from '../../src/components/BottomNav';
+import { GradientHeader } from '../../src/components/GradientHeader';
+import { Card } from '../../src/components/Card';
+import { Avatar } from '../../src/components/Avatar';
+import { EmptyState } from '../../src/components/EmptyState';
+import { SkeletonList } from '../../src/components/Skeleton';
+import { FadeInUp } from '../../src/components/motion';
 import { CLIENT_NAV_ITEMS } from '../../src/constants/nav';
 import { getMyBookings } from '../../src/api/bookings';
 
@@ -16,45 +21,49 @@ export default function ClientBookingsScreen() {
   });
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-white">
-      <Text className="px-5 py-3 text-lg font-bold text-ink-900">طلباتي</Text>
+    <View className="flex-1 bg-ink-50">
+      <GradientHeader title="طلباتي" subtitle="تابع حالة خدماتك" />
 
       {isLoading ? (
-        <ActivityIndicator className="mt-6" color="#f97316" />
+        <SkeletonList />
       ) : (
         <FlatList
           data={data ?? []}
           keyExtractor={(item) => item.id}
-          contentContainerClassName="gap-3 px-5 pb-6"
+          contentContainerClassName="gap-3 px-4 pb-28 pt-5"
           refreshing={isFetching}
           onRefresh={refetch}
           ListEmptyComponent={
-            <Text className="mt-10 text-center text-ink-400">لا توجد طلبات حتى الآن</Text>
+            <EmptyState icon="🧾" title="لا توجد طلبات حتى الآن" subtitle="ابحث عن حِرفي واطلب خدمتك الأولى" />
           }
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push({ pathname: '/bookings/[id]', params: { id: item.id } })}
-              className="gap-2 rounded-2xl border border-ink-100 p-4"
-            >
-              <View className="flex-row-reverse items-center justify-between">
-                <Text className="text-base font-bold text-ink-900">{item.craftsman.user?.name}</Text>
+          renderItem={({ item, index }) => (
+            <FadeInUp delay={Math.min(index, 6) * 60}>
+            <Card onPress={() => router.push({ pathname: '/bookings/[id]', params: { id: item.id } })} className="gap-2.5">
+              <View className="flex-row items-center justify-between">
                 <StatusBadge status={item.status} />
+                <View className="flex-row items-center gap-2">
+                  <View className="items-end">
+                    <Text className="text-base font-bold text-ink-900">{item.craftsman.user?.name}</Text>
+                    <Text className="text-xs text-ink-500">
+                      {item.craftsman.category.nameAr} • {item.district}
+                    </Text>
+                  </View>
+                  <Avatar icon={item.craftsman.category.icon ?? '🛠️'} size={44} />
+                </View>
               </View>
-              <Text className="text-right text-sm text-ink-500">
-                {item.craftsman.category.nameAr} • {item.district}
-              </Text>
-              <Text className="text-right text-ink-700" numberOfLines={2}>
+              <Text className="text-right text-ink-600" numberOfLines={2}>
                 {item.description}
               </Text>
-              <Text className="text-right text-xs text-ink-400">
+              <Text className="text-left text-xs text-ink-400">
                 {new Date(item.createdAt).toLocaleDateString('ar-IQ')}
               </Text>
-            </Pressable>
+            </Card>
+            </FadeInUp>
           )}
         />
       )}
 
       <BottomNav items={CLIENT_NAV_ITEMS} active="bookings" />
-    </SafeAreaView>
+    </View>
   );
 }

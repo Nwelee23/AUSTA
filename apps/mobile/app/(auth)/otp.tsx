@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation } from '@tanstack/react-query';
 import { Button } from '../../src/components/Button';
-import { TextField } from '../../src/components/TextField';
+import { GlassCard } from '../../src/components/GlassCard';
+import { GlassTextField } from '../../src/components/GlassTextField';
+import { AuthGradientBackground } from '../../src/components/AuthGradientBackground';
 import { verifyOtp } from '../../src/api/auth';
 import { useAuthStore } from '../../src/store/auth-store';
 import { UserRole } from '../../src/types';
@@ -54,35 +56,46 @@ export default function OtpScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      <View className="flex-1 px-6 pt-12">
-        <Text className="text-2xl font-bold text-ink-900">رمز التحقق</Text>
-        <Text className="mt-2 mb-6 text-ink-500">
-          أدخل الرمز المرسل إلى {phone}
-        </Text>
+    <AuthGradientBackground>
+      <SafeAreaView className="flex-1 px-6">
+        <View className="flex-row pt-2">
+          <Pressable
+            onPress={() => router.back()}
+            className="h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/10"
+          >
+            <Text className="text-xl text-white">→</Text>
+          </Pressable>
+        </View>
 
-        <TextField
-          placeholder="1234"
-          keyboardType="number-pad"
-          maxLength={4}
-          value={code}
-          onChangeText={setCode}
-          error={!needsRegistration ? error : undefined}
-        />
-
-        {needsRegistration ? (
-          <View className="mt-4">
-            <Text className="mb-3 text-right text-ink-600">
-              مستخدم جديد — أدخل اسمك لإكمال التسجيل
-            </Text>
-            <TextField placeholder="الاسم الكامل" value={name} onChangeText={setName} error={error} />
+        <View className="flex-1 items-center justify-center">
+          <View className="mb-8 items-center">
+            <Text className="text-4xl font-extrabold text-white">أُسطى</Text>
           </View>
-        ) : null}
-      </View>
 
-      <View className="px-6 pb-10">
-        <Button title="تأكيد" onPress={handleSubmit} loading={mutation.isPending} />
-      </View>
-    </SafeAreaView>
+          <GlassCard className="w-full">
+            <Text className="text-right text-2xl font-bold text-white">رمز التحقق</Text>
+            <Text className="text-right text-white/70">أدخل الرمز المرسل إلى {phone}</Text>
+
+            <GlassTextField
+              placeholder="1234"
+              keyboardType="number-pad"
+              maxLength={4}
+              value={code}
+              onChangeText={setCode}
+              error={!needsRegistration ? error : undefined}
+            />
+
+            {needsRegistration ? (
+              <View className="gap-3">
+                <Text className="text-right text-white/80">مستخدم جديد — أدخل اسمك لإكمال التسجيل</Text>
+                <GlassTextField placeholder="الاسم الكامل" value={name} onChangeText={setName} error={error} />
+              </View>
+            ) : null}
+
+            <Button title="تأكيد" variant="light" onPress={handleSubmit} loading={mutation.isPending} />
+          </GlassCard>
+        </View>
+      </SafeAreaView>
+    </AuthGradientBackground>
   );
 }
