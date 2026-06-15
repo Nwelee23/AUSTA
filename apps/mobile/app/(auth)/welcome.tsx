@@ -11,8 +11,9 @@ import { useAuthStore } from '../../src/store/auth-store';
 import { UserRole } from '../../src/types';
 
 const DEMO = {
-  client: { phone: '07801234567', name: 'مستخدم تجربة', role: UserRole.CLIENT },
-  craftsman: { phone: '07701234567', name: 'حِرفي تجربة', role: UserRole.CRAFTSMAN },
+  client: { email: 'client@austa.iq', name: 'مستخدم تجربة', role: UserRole.CLIENT },
+  craftsman: { email: 'craftsman@austa.iq', name: 'حِرفي تجربة', role: UserRole.CRAFTSMAN },
+  admin: { email: 'admin@austa.iq', name: 'مدير النظام', role: UserRole.ADMIN },
 };
 
 export default function WelcomeScreen() {
@@ -39,8 +40,8 @@ export default function WelcomeScreen() {
     ).start();
   }, [enter, glow]);
 
-  const goToPhone = (role: UserRole) => {
-    router.push({ pathname: '/phone', params: { role } });
+  const goToLogin = (role: UserRole) => {
+    router.push({ pathname: '/email', params: { role } });
   };
 
   const [demoError, setDemoError] = useState('');
@@ -49,7 +50,9 @@ export default function WelcomeScreen() {
     mutationFn: login,
     onSuccess: (data) => {
       setAuth(data.accessToken, data.user);
-      router.replace(data.user.role === UserRole.CRAFTSMAN ? '/dashboard' : '/home');
+      if (data.user.role === UserRole.ADMIN) router.replace('/admin-dashboard');
+      else if (data.user.role === UserRole.CRAFTSMAN) router.replace('/dashboard');
+      else router.replace('/home');
     },
     onError: () => {
       setDemoError('تعذّر الاتصال بالخادم. تأكد أن الخادم (Backend) يعمل على المنفذ 3000.');
@@ -103,8 +106,8 @@ export default function WelcomeScreen() {
         </View>
 
         <GlassCard className="mb-4">
-          <Button title="أبحث عن حِرفي" variant="light" onPress={() => goToPhone(UserRole.CLIENT)} />
-          <Button title="أنا حِرفي وأقدّم خدمة" variant="glass" onPress={() => goToPhone(UserRole.CRAFTSMAN)} />
+          <Button title="أبحث عن حِرفي" variant="light" onPress={() => goToLogin(UserRole.CLIENT)} />
+          <Button title="أنا حِرفي وأقدّم خدمة" variant="glass" onPress={() => goToLogin(UserRole.CRAFTSMAN)} />
         </GlassCard>
 
         {/* دخول سريع للتجربة */}
@@ -124,6 +127,13 @@ export default function WelcomeScreen() {
               className="flex-1 items-center rounded-2xl border border-white/40 bg-white/15 py-3 active:bg-white/25"
             >
               <Text className="font-bold text-white">🔧 دخول كحِرفي</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => demoLogin(DEMO.admin)}
+              disabled={demoMutation.isPending}
+              className="flex-1 items-center rounded-2xl border border-white/40 bg-white/15 py-3 active:bg-white/25"
+            >
+              <Text className="font-bold text-white">🛡️ دخول كأدمن</Text>
             </Pressable>
           </View>
           {demoMutation.isPending ? (

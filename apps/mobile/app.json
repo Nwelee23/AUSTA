@@ -32,7 +32,14 @@
           "photosPermission": "نحتاج للوصول إلى الصور لرفع صور أعمالك السابقة."
         }
       ],
-      "@react-native-community/datetimepicker"
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "نحتاج للوصول إلى الكاميرا لمسح بطاقتك الوطنية."
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-notifications"
     ]
   }
 }

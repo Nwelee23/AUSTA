@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { Card } from '../../../src/components/Card';
 import { Avatar } from '../../../src/components/Avatar';
 import { Skeleton } from '../../../src/components/Skeleton';
 import { CraftsmanBadges } from '../../../src/components/CraftsmanBadges';
+import { ImageViewer } from '../../../src/components/ImageViewer';
 import { PulseView } from '../../../src/components/motion';
 import { getCraftsman } from '../../../src/api/craftsmen';
 import { getCraftsmanReviews } from '../../../src/api/reviews';
@@ -17,6 +19,7 @@ import { floatShadow } from '../../../src/lib/shadow';
 export default function CraftsmanProfileScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
 
   const { data: craftsman, isLoading } = useQuery({
     queryKey: ['craftsman', id],
@@ -56,7 +59,10 @@ export default function CraftsmanProfileScreen() {
   };
 
   const openMaps = () => {
-    const query = encodeURIComponent(`${craftsman.district} النجف العراق`);
+    const query =
+      craftsman.latitude != null && craftsman.longitude != null
+        ? `${craftsman.latitude},${craftsman.longitude}`
+        : encodeURIComponent(`${craftsman.district} النجف العراق`);
     Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
   };
 
@@ -65,6 +71,14 @@ export default function CraftsmanProfileScreen() {
       <GradientHeader title="ملف الحِرفي" showBack />
 
       <ScrollView className="flex-1 px-4" contentContainerClassName="pb-32 pt-4 gap-4">
+        {!craftsman.isAvailable ? (
+          <Card className="border border-ink-200 bg-ink-100">
+            <Text className="text-right text-sm font-semibold text-ink-600">
+              ⏸️ هذا الحِرفي غير متاح لاستقبال طلبات جديدة حالياً
+            </Text>
+          </Card>
+        ) : null}
+
         {/* بطاقة التعريف */}
         <Card className="items-center">
           <View className="-mt-12">
@@ -72,7 +86,10 @@ export default function CraftsmanProfileScreen() {
           </View>
           <Text className="mt-3 text-xl font-extrabold text-ink-900">{craftsman.user?.name}</Text>
           <Text className="text-ink-500">
-            {craftsman.category.nameAr} • {craftsman.district}
+            {craftsman.category.nameAr === 'أخرى' && craftsman.customSpecialty
+              ? craftsman.customSpecialty
+              : craftsman.category.nameAr}{' '}
+            • {craftsman.district}
           </Text>
           <View className="mt-2">
             <RatingStars rating={Number(craftsman.ratingAvg)} count={craftsman.ratingCount} size={18} />
@@ -116,8 +133,18 @@ export default function CraftsmanProfileScreen() {
           <View>
             <Text className="mb-2 text-right text-base font-bold text-ink-900">أعمال سابقة</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row-reverse">
-              {craftsman.portfolioUrls.map((url) => (
-                <Image key={url} source={{ uri: `${API_URL}${url}` }} className="mr-3 h-28 w-28 rounded-2xl bg-ink-100" />
+              {craftsman.portfolioUrls.map((url, index) => (
+                <Pressable
+                  key={url}
+                  onPress={() =>
+                    setViewer({
+                      images: craftsman.portfolioUrls!.map((u) => `${API_URL}${u}`),
+                      index,
+                    })
+                  }
+                >
+                  <Image source={{ uri: `${API_URL}${url}` }} className="mr-3 h-28 w-28 rounded-2xl bg-ink-100" />
+                </Pressable>
               ))}
             </ScrollView>
           </View>
@@ -133,7 +160,15 @@ export default function CraftsmanProfileScreen() {
             <View className="gap-3">
               {reviews.map((review) => (
                 <Card key={review.id}>
-                  <RatingStars rating={review.rating} />
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs text-ink-400">
+                      {new Date(review.createdAt).toLocaleDateString('ar-IQ')}
+                    </Text>
+                    <View className="items-end gap-1">
+                      <Text className="text-sm font-bold text-ink-900">{review.client?.name ?? 'عميل'}</Text>
+                      <RatingStars rating={review.rating} />
+                    </View>
+                  </View>
                   {review.comment ? <Text className="mt-1.5 text-right text-ink-600">{review.comment}</Text> : null}
                 </Card>
               ))}
@@ -142,14 +177,25 @@ export default function CraftsmanProfileScreen() {
         </View>
       </ScrollView>
 
-      <View className="absolute bottom-0 left-0 right-0 border-t border-ink-100 bg-white px-5 pb-7 pt-4">
-        <PulseView>
-          <Button
-            title="اطلب الخدمة"
-            onPress={() => router.push({ pathname: '/booking/[craftsmanId]', params: { craftsmanId: craftsman.id } })}
-          />
-        </PulseView>
+      <View className="absolute bottom-0 left-0 right-0 border-t border-ink-100 bg-surface px-5 pb-7 pt-4">
+        {craftsman.isAvailable ? (
+          <PulseView>
+            <Button
+              title="اطلب الخدمة"
+              onPress={() => router.push({ pathname: '/booking/[craftsmanId]', params: { craftsmanId: craftsman.id } })}
+            />
+          </PulseView>
+        ) : (
+          <Button title="غير متاح حالياً" disabled />
+        )}
       </View>
+
+      <ImageViewer
+        visible={viewer !== null}
+        images={viewer?.images ?? []}
+        initialIndex={viewer?.index ?? 0}
+        onClose={() => setViewer(null)}
+      />
     </View>
   );
 }

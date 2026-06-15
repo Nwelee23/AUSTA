@@ -10,7 +10,7 @@ interface CardProps {
 
 /** بطاقة بيضاء بحواف ناعمة وظل خفيف — العنصر الأساسي للمحتوى */
 export function Card({ children, className, onPress }: CardProps) {
-  const cls = `rounded-3xl bg-white p-4 ${className ?? ''}`;
+  const cls = `rounded-3xl bg-surface p-4 ${className ?? ''}`;
 
   if (onPress) {
     return (

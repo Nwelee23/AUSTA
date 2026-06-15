@@ -9,6 +9,7 @@ export interface CreateBookingInput {
   nearestLandmark?: string;
   preferredTime?: string;
   paymentMethod?: PaymentMethod;
+  isUrgent?: boolean;
 }
 
 export async function createBooking(input: CreateBookingInput): Promise<Booking> {
@@ -37,5 +38,10 @@ export async function updateBookingStatus(
 
 export async function completeBooking(id: string): Promise<Booking> {
   const { data } = await apiClient.patch(`/bookings/${id}/complete`, {});
+  return data;
+}
+
+export async function getAllBookings(status?: BookingStatus): Promise<Booking[]> {
+  const { data } = await apiClient.get('/bookings', { params: status ? { status } : {} });
   return data;
 }

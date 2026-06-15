@@ -7,6 +7,7 @@ export default function Index() {
   const user = useAuthStore((state) => state.user);
 
   if (!token || !user) return <Redirect href="/welcome" />;
+  if (user.role === UserRole.ADMIN) return <Redirect href="/admin-dashboard" />;
   if (user.role === UserRole.CRAFTSMAN) return <Redirect href="/dashboard" />;
   return <Redirect href="/home" />;
 }

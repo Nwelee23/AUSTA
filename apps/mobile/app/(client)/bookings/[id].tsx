@@ -12,6 +12,7 @@ import { GradientHeader } from '../../../src/components/GradientHeader';
 import { Card } from '../../../src/components/Card';
 import { Avatar } from '../../../src/components/Avatar';
 import { Skeleton } from '../../../src/components/Skeleton';
+import { InfoRow } from '../../../src/components/InfoRow';
 import { getBooking, updateBookingStatus } from '../../../src/api/bookings';
 import { createReview } from '../../../src/api/reviews';
 import { BookingStatus, PaymentMethod } from '../../../src/types';
@@ -20,15 +21,6 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   [PaymentMethod.CASH]: 'نقداً',
   [PaymentMethod.ONLINE]: 'دفع إلكتروني',
 };
-
-function InfoRow({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <View className="border-b border-ink-50 pb-2.5">
-      <Text className="text-right text-xs text-ink-400">{label}</Text>
-      <Text className={`text-right ${danger ? 'text-red-600' : 'text-ink-800'}`}>{value}</Text>
-    </View>
-  );
-}
 
 export default function ClientBookingDetailScreen() {
   const router = useRouter();
@@ -94,11 +86,22 @@ export default function ClientBookingDetailScreen() {
       <ScrollView className="flex-1 px-4" contentContainerClassName="gap-4 pb-8 pt-5">
         <Card>
           <View className="flex-row items-center justify-between">
-            <StatusBadge status={booking.status} />
+            <View className="flex-row items-center gap-2">
+              <StatusBadge status={booking.status} />
+              {booking.isUrgent ? (
+                <View className="rounded-full bg-red-100 px-2 py-0.5">
+                  <Text className="text-xs font-bold text-red-600">🚨 عاجل</Text>
+                </View>
+              ) : null}
+            </View>
             <View className="flex-row items-center gap-2">
               <View className="items-end">
                 <Text className="text-lg font-bold text-ink-900">{booking.craftsman.user?.name}</Text>
-                <Text className="text-sm text-ink-500">{booking.craftsman.category.nameAr}</Text>
+                <Text className="text-sm text-ink-500">
+                  {booking.craftsman.category.nameAr === 'أخرى' && booking.craftsman.customSpecialty
+                    ? booking.craftsman.customSpecialty
+                    : booking.craftsman.category.nameAr}
+                </Text>
               </View>
               <Avatar icon={booking.craftsman.category.icon ?? '🛠️'} size={48} />
             </View>
@@ -109,19 +112,19 @@ export default function ClientBookingDetailScreen() {
           <BookingStepper status={booking.status} />
         </Card>
 
-        <Card className="gap-2.5">
-          <InfoRow label="الوصف" value={booking.description} />
-          <InfoRow label="المنطقة" value={booking.district} />
-          {booking.address ? <InfoRow label="العنوان" value={booking.address} /> : null}
-          {booking.nearestLandmark ? <InfoRow label="أقرب نقطة دالة" value={booking.nearestLandmark} /> : null}
-          <InfoRow label="طريقة الدفع" value={PAYMENT_LABELS[booking.paymentMethod]} />
-          {booking.status === BookingStatus.REJECTED && booking.rejectionReason ? (
-            <InfoRow label="سبب الرفض" value={booking.rejectionReason} danger />
+        <Card className="gap-3">
+          <InfoRow icon="📝" label="الوصف" value={booking.description} />
+          <InfoRow icon="📍" label="المنطقة" value={booking.district} />
+          {booking.address ? <InfoRow icon="🏠" label="العنوان" value={booking.address} /> : null}
+          {booking.nearestLandmark ? <InfoRow icon="🧭" label="أقرب نقطة دالة" value={booking.nearestLandmark} /> : null}
+          {booking.preferredTime ? (
+            <InfoRow icon="🕐" label="الوقت المفضّل" value={new Date(booking.preferredTime).toLocaleString('ar-IQ')} />
           ) : null}
-          <View>
-            <Text className="text-right text-xs text-ink-400">تاريخ الطلب</Text>
-            <Text className="text-right text-ink-800">{new Date(booking.createdAt).toLocaleString('ar-IQ')}</Text>
-          </View>
+          <InfoRow icon="💳" label="طريقة الدفع" value={PAYMENT_LABELS[booking.paymentMethod]} />
+          {booking.status === BookingStatus.REJECTED && booking.rejectionReason ? (
+            <InfoRow icon="⛔" label="سبب الرفض" value={booking.rejectionReason} danger />
+          ) : null}
+          <InfoRow icon="🗓️" label="تاريخ الطلب" value={new Date(booking.createdAt).toLocaleString('ar-IQ')} />
         </Card>
 
         {booking.status === BookingStatus.PENDING ? (

@@ -19,7 +19,7 @@ export interface VerifyOtpResponse {
 }
 
 export interface LoginInput {
-  phone: string;
+  email: string;
   name?: string;
   role?: UserRole;
 }
@@ -41,5 +41,10 @@ export async function verifyOtp(input: VerifyOtpInput): Promise<VerifyOtpRespons
 
 export async function getMe(): Promise<User> {
   const { data } = await apiClient.get('/auth/me');
+  return data;
+}
+
+export async function updatePushToken(token: string): Promise<{ message: string }> {
+  const { data } = await apiClient.patch('/auth/push-token', { token });
   return data;
 }

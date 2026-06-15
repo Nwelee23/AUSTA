@@ -8,10 +8,11 @@ import {
   Query,
   UseGuards,
   UseInterceptors,
+  UploadedFile,
   UploadedFiles,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
@@ -30,6 +31,14 @@ const portfolioStorage = diskStorage({
   filename: (req, file, cb) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     cb(null, `portfolio-${uniqueSuffix}${extname(file.originalname)}`);
+  },
+});
+
+const idCardStorage = diskStorage({
+  destination: './uploads/id-cards',
+  filename: (req, file, cb) => {
+    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+    cb(null, `id-card-${uniqueSuffix}${extname(file.originalname)}`);
   },
 });
 
@@ -95,11 +104,33 @@ export class CraftsmenController {
     return { message: 'تم رفع الصور بنجاح', urls };
   }
 
+  @Post('my-profile/id-card')
+  @Roles(UserRole.CRAFTSMAN)
+  @UseInterceptors(FileInterceptor('image', { storage: idCardStorage }))
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'رفع صورة البطاقة الوطنية' })
+  async uploadIdCard(@CurrentUser('id') userId: string, @UploadedFile() file: Express.Multer.File) {
+    const url = `/uploads/id-cards/${file.filename}`;
+    const craftsman = await this.craftsmenService.setIdCard(userId, url, file.path);
+    const message =
+      craftsman.idCardNameMatch === false
+        ? 'تم رفع البطاقة، لكن الاسم الموجود عليها لم يتطابق مع اسمك المسجَّل — سيتم مراجعة طلبك يدوياً'
+        : 'تم رفع البطاقة بنجاح';
+    return { message, url, nameMatch: craftsman.idCardNameMatch };
+  }
+
   // ===== Admin Endpoints =====
   @Patch(':id/approve')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'توثيق الحِرفي [أدمن]' })
   approve(@Param('id', ParseUUIDPipe) id: string) {
     return this.craftsmenService.approve(id);
+  }
+
+  @Patch(':id/suspend')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'تعليق توثيق الحِرفي [أدمن]' })
+  suspend(@Param('id', ParseUUIDPipe) id: string) {
+    return this.craftsmenService.suspend(id);
   }
 }

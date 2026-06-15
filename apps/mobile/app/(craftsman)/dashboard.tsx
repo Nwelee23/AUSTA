@@ -30,6 +30,12 @@ export default function CraftsmanDashboardScreen() {
 
   const pendingCount = (bookings ?? []).filter((b) => b.status === BookingStatus.PENDING).length;
 
+  const sortedBookings = [...(bookings ?? [])].sort(
+    (a, b) =>
+      Number(b.isUrgent && b.status === BookingStatus.PENDING) -
+      Number(a.isUrgent && a.status === BookingStatus.PENDING),
+  );
+
   return (
     <View className="flex-1 bg-ink-50">
       <GradientHeader
@@ -38,7 +44,7 @@ export default function CraftsmanDashboardScreen() {
       />
 
       <FlatList
-        data={bookings ?? []}
+        data={sortedBookings}
         keyExtractor={(item) => item.id}
         contentContainerClassName="gap-3 px-4 pb-28 pt-5"
         refreshing={isFetching}
@@ -67,9 +73,16 @@ export default function CraftsmanDashboardScreen() {
         }
         renderItem={({ item, index }) => (
           <FadeInUp delay={Math.min(index, 6) * 60}>
-          <Card onPress={() => router.push({ pathname: '/booking/[id]', params: { id: item.id } })} className="gap-2.5">
+          <Card onPress={() => router.push({ pathname: '/job/[id]', params: { id: item.id } })} className="gap-2.5">
             <View className="flex-row items-center justify-between">
-              <StatusBadge status={item.status} />
+              <View className="flex-row items-center gap-2">
+                <StatusBadge status={item.status} />
+                {item.isUrgent ? (
+                  <View className="rounded-full bg-red-100 px-2 py-0.5">
+                    <Text className="text-xs font-bold text-red-600">🚨 عاجل</Text>
+                  </View>
+                ) : null}
+              </View>
               <View className="flex-row items-center gap-2">
                 <View className="items-end">
                   <Text className="text-base font-bold text-ink-900">{item.client.name}</Text>

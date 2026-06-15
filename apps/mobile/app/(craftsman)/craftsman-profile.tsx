@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
@@ -9,12 +9,15 @@ import { BottomNav } from '../../src/components/BottomNav';
 import { GradientHeader } from '../../src/components/GradientHeader';
 import { Card } from '../../src/components/Card';
 import { Avatar } from '../../src/components/Avatar';
+import { ThemeToggle } from '../../src/components/ThemeToggle';
+import { ImageViewer } from '../../src/components/ImageViewer';
 import { CRAFTSMAN_NAV_ITEMS } from '../../src/constants/nav';
 import { getCategories } from '../../src/api/categories';
 import {
   createCraftsmanProfile,
   getMyCraftsmanProfile,
   updateCraftsmanProfile,
+  uploadIdCard,
   uploadPortfolioImages,
 } from '../../src/api/craftsmen';
 import { useAuthStore } from '../../src/store/auth-store';
@@ -41,7 +44,12 @@ export default function CraftsmanProfileScreen() {
   const [bio, setBio] = useState('');
   const [priceRange, setPriceRange] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [customSpecialty, setCustomSpecialty] = useState('');
   const [error, setError] = useState('');
+  const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
+
+  const selectedCategory = categories?.find((category) => category.id === categoryId);
+  const isOtherCategory = selectedCategory?.nameAr === 'أخرى';
 
   useEffect(() => {
     if (profile) {
@@ -50,6 +58,7 @@ export default function CraftsmanProfileScreen() {
       setBio(profile.bio ?? '');
       setPriceRange(profile.priceRange ?? '');
       setWhatsapp(profile.whatsapp ?? '');
+      setCustomSpecialty(profile.customSpecialty ?? '');
     }
   }, [profile]);
 
@@ -76,6 +85,18 @@ export default function CraftsmanProfileScreen() {
     onError: (err: any) => Alert.alert('خطأ', err?.response?.data?.message ?? 'فشل رفع الصور'),
   });
 
+  const idCardMutation = useMutation({
+    mutationFn: uploadIdCard,
+    onSuccess: invalidateProfile,
+    onError: (err: any) => Alert.alert('خطأ', err?.response?.data?.message ?? 'فشل رفع صورة البطاقة'),
+  });
+
+  const availabilityMutation = useMutation({
+    mutationFn: updateCraftsmanProfile,
+    onSuccess: invalidateProfile,
+    onError: (err: any) => Alert.alert('خطأ', err?.response?.data?.message ?? 'حدث خطأ، حاول مرة أخرى'),
+  });
+
   const handleSubmit = () => {
     if (!categoryId) {
       setError('اختر المهنة');
@@ -89,6 +110,10 @@ export default function CraftsmanProfileScreen() {
       setError('رقم واتساب غير صحيح');
       return;
     }
+    if (isOtherCategory && customSpecialty.trim().length < 2) {
+      setError('اكتب اختصاصك أو طبيعة عملك');
+      return;
+    }
     setError('');
 
     const input = {
@@ -97,6 +122,7 @@ export default function CraftsmanProfileScreen() {
       bio: bio.trim() || undefined,
       priceRange: priceRange.trim() || undefined,
       whatsapp: whatsapp.trim() || undefined,
+      customSpecialty: isOtherCategory ? customSpecialty.trim() : undefined,
     };
 
     if (profile) updateMutation.mutate(input);
@@ -119,6 +145,24 @@ export default function CraftsmanProfileScreen() {
 
     if (!result.canceled && result.assets.length > 0) {
       uploadMutation.mutate(result.assets.map((asset) => asset.uri));
+    }
+  };
+
+  const handlePickIdCard = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('الإذن مطلوب', 'يجب السماح بالوصول إلى الصور لرفع بطاقتك');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: false,
+      quality: 0.7,
+    });
+
+    if (!result.canceled && result.assets.length > 0) {
+      idCardMutation.mutate(result.assets[0].uri);
     }
   };
 
@@ -152,7 +196,7 @@ export default function CraftsmanProfileScreen() {
         <Card className="items-center gap-1 py-5">
           <Avatar label={user?.name?.charAt(0) ?? '؟'} size={64} />
           <Text className="mt-1 text-lg font-bold text-ink-900">{user?.name}</Text>
-          <Text className="text-ink-500">{user?.phone}</Text>
+          <Text className="text-ink-500">{user?.email ?? user?.phone}</Text>
           {profile ? (
             <View className={`mt-1 rounded-full px-3 py-1 ${profile.isApproved ? 'bg-green-100' : 'bg-amber-100'}`}>
               <Text className={`text-xs font-bold ${profile.isApproved ? 'text-green-700' : 'text-amber-700'}`}>
@@ -160,7 +204,59 @@ export default function CraftsmanProfileScreen() {
               </Text>
             </View>
           ) : null}
+          {profile ? (
+            <View className="mt-3 w-full flex-row items-center justify-between border-t border-ink-100 pt-3">
+              <Switch
+                value={profile.isAvailable}
+                onValueChange={(value) => availabilityMutation.mutate({ isAvailable: value })}
+                trackColor={{ true: '#dc2626', false: '#cbd5e1' }}
+              />
+              <Text className="text-sm font-semibold text-ink-700">🟢 متاح الآن لاستقبال طلبات جديدة</Text>
+            </View>
+          ) : null}
         </Card>
+
+        {profile ? (
+          <Card className="gap-3">
+            <Text className="text-right text-sm font-semibold text-ink-700">🪪 بطاقة الهوية الوطنية</Text>
+            <Text className="text-right text-xs text-ink-500">
+              رفع صورة بطاقتك الوطنية يسرّع توثيق ملفك ويزيد ثقة العملاء
+            </Text>
+            {profile.idCardUrl ? (
+              <View className="flex-row items-center gap-3">
+                <Pressable onPress={() => setViewer({ images: [`${API_URL}${profile.idCardUrl}`], index: 0 })}>
+                  <Image source={{ uri: `${API_URL}${profile.idCardUrl}` }} className="h-16 w-24 rounded-xl bg-ink-100" />
+                </Pressable>
+                <View className="flex-1 items-end gap-1.5">
+                  <Text className="text-xs font-bold text-green-600">✅ تم رفع البطاقة</Text>
+                  {profile.idCardNameMatch === false ? (
+                    <Text className="text-right text-xs font-bold text-amber-600">
+                      ⚠️ الاسم غير مطابق - الطلب قيد المراجعة اليدوية
+                    </Text>
+                  ) : profile.idCardNameMatch === true ? (
+                    <Text className="text-right text-xs font-bold text-green-600">✅ الاسم مطابق - تم التوثيق</Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+            <View className="gap-2">
+              <Button title="📷 مسح البطاقة بالكاميرا" onPress={() => router.push('/id-card-scanner')} />
+              <Pressable
+                onPress={handlePickIdCard}
+                disabled={idCardMutation.isPending}
+                className="flex-row items-center justify-center gap-2 rounded-2xl border border-dashed border-ink-300 bg-ink-50 py-3"
+              >
+                {idCardMutation.isPending ? (
+                  <ActivityIndicator color="#dc2626" />
+                ) : (
+                  <Text className="font-semibold text-ink-600">
+                    {profile.idCardUrl ? '🖼️ اختيار صورة أخرى من المعرض' : '📤 رفع صورة من المعرض'}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </Card>
+        ) : null}
 
         <Card className="gap-4">
           <View>
@@ -173,7 +269,7 @@ export default function CraftsmanProfileScreen() {
                     key={category.id}
                     onPress={() => setCategoryId(category.id)}
                     className={`ml-2 flex-row items-center gap-2 rounded-full border px-4 py-2 ${
-                      selected ? 'border-primary-600 bg-primary-50' : 'border-ink-200 bg-white'
+                      selected ? 'border-primary-600 bg-primary-50' : 'border-ink-200 bg-surface'
                     }`}
                   >
                     <Text>{category.icon}</Text>
@@ -183,6 +279,15 @@ export default function CraftsmanProfileScreen() {
               })}
             </ScrollView>
           </View>
+
+          {isOtherCategory ? (
+            <TextField
+              label="ما هو اختصاصك أو عملك؟"
+              placeholder="مثال: تركيب وصيانة الطاقة الشمسية"
+              value={customSpecialty}
+              onChangeText={setCustomSpecialty}
+            />
+          ) : null}
 
           <TextField label="المنطقة" placeholder="مثال: الكوفة" value={district} onChangeText={setDistrict} />
           <TextField
@@ -222,8 +327,18 @@ export default function CraftsmanProfileScreen() {
           <Card>
             <Text className="mb-2 text-right text-base font-bold text-ink-900">أعمالي السابقة</Text>
             <View className="flex-row-reverse flex-wrap gap-2">
-              {profile.portfolioUrls?.map((url) => (
-                <Image key={url} source={{ uri: `${API_URL}${url}` }} className="h-24 w-24 rounded-2xl bg-ink-100" />
+              {profile.portfolioUrls?.map((url, index) => (
+                <Pressable
+                  key={url}
+                  onPress={() =>
+                    setViewer({
+                      images: profile.portfolioUrls!.map((u) => `${API_URL}${u}`),
+                      index,
+                    })
+                  }
+                >
+                  <Image source={{ uri: `${API_URL}${url}` }} className="h-24 w-24 rounded-2xl bg-ink-100" />
+                </Pressable>
               ))}
               <Pressable
                 onPress={handlePickImages}
@@ -239,10 +354,19 @@ export default function CraftsmanProfileScreen() {
           </Card>
         ) : null}
 
+        <ThemeToggle />
+
         <Button title="تسجيل الخروج" variant="outline" onPress={handleLogout} />
       </ScrollView>
 
       <BottomNav items={CRAFTSMAN_NAV_ITEMS} active="profile" />
+
+      <ImageViewer
+        visible={viewer !== null}
+        images={viewer?.images ?? []}
+        initialIndex={viewer?.index ?? 0}
+        onClose={() => setViewer(null)}
+      />
     </View>
   );
 }

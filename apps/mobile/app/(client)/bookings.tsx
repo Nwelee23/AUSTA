@@ -40,12 +40,22 @@ export default function ClientBookingsScreen() {
             <FadeInUp delay={Math.min(index, 6) * 60}>
             <Card onPress={() => router.push({ pathname: '/bookings/[id]', params: { id: item.id } })} className="gap-2.5">
               <View className="flex-row items-center justify-between">
-                <StatusBadge status={item.status} />
+                <View className="flex-row items-center gap-2">
+                  <StatusBadge status={item.status} />
+                  {item.isUrgent ? (
+                    <View className="rounded-full bg-red-100 px-2 py-0.5">
+                      <Text className="text-xs font-bold text-red-600">🚨 عاجل</Text>
+                    </View>
+                  ) : null}
+                </View>
                 <View className="flex-row items-center gap-2">
                   <View className="items-end">
                     <Text className="text-base font-bold text-ink-900">{item.craftsman.user?.name}</Text>
                     <Text className="text-xs text-ink-500">
-                      {item.craftsman.category.nameAr} • {item.district}
+                      {item.craftsman.category.nameAr === 'أخرى' && item.craftsman.customSpecialty
+                        ? item.craftsman.customSpecialty
+                        : item.craftsman.category.nameAr}{' '}
+                      • {item.district}
                     </Text>
                   </View>
                   <Avatar icon={item.craftsman.category.icon ?? '🛠️'} size={44} />

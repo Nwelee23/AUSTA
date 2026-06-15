@@ -21,7 +21,7 @@ export function Skeleton({ className }: { className?: string }) {
 /** هيكل بطاقة حِرفي/طلب */
 export function CardSkeleton() {
   return (
-    <View style={cardShadow} className="rounded-3xl bg-white p-4">
+    <View style={cardShadow} className="rounded-3xl bg-surface p-4">
       <View className="flex-row items-center justify-between">
         <Skeleton className="h-6 w-20 rounded-full" />
         <View className="flex-row items-center gap-2">

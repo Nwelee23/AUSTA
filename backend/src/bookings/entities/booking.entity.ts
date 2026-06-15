@@ -75,6 +75,9 @@ export class BookingEntity {
   })
   paymentMethod: PaymentMethod;
 
+  @Column({ default: false })
+  isUrgent: boolean;
+
   @Column({ type: 'text', nullable: true })
   rejectionReason: string;
 

@@ -35,6 +35,7 @@ export interface CreateCraftsmanInput {
   bio?: string;
   priceRange?: string;
   whatsapp?: string;
+  customSpecialty?: string;
 }
 
 export async function createCraftsmanProfile(input: CreateCraftsmanInput): Promise<Craftsman> {
@@ -42,7 +43,7 @@ export async function createCraftsmanProfile(input: CreateCraftsmanInput): Promi
   return data;
 }
 
-export type UpdateCraftsmanInput = Partial<CreateCraftsmanInput>;
+export type UpdateCraftsmanInput = Partial<CreateCraftsmanInput> & { isAvailable?: boolean };
 
 export async function updateCraftsmanProfile(input: UpdateCraftsmanInput): Promise<Craftsman> {
   const { data } = await apiClient.patch('/craftsmen/my-profile', input);
@@ -59,6 +60,30 @@ export async function uploadPortfolioImages(uris: string[]): Promise<{ message: 
   });
 
   const { data } = await apiClient.post('/craftsmen/my-profile/portfolio', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
+
+export async function approveCraftsman(id: string): Promise<Craftsman> {
+  const { data } = await apiClient.patch(`/craftsmen/${id}/approve`);
+  return data;
+}
+
+export async function suspendCraftsman(id: string): Promise<Craftsman> {
+  const { data } = await apiClient.patch(`/craftsmen/${id}/suspend`);
+  return data;
+}
+
+export async function uploadIdCard(uri: string): Promise<{ message: string; url: string; nameMatch: boolean | null }> {
+  const filename = uri.split('/').pop() ?? 'id-card.jpg';
+  const match = /\.(\w+)$/.exec(filename);
+  const type = match ? `image/${match[1]}` : 'image/jpeg';
+
+  const form = new FormData();
+  form.append('image', { uri, name: filename, type } as unknown as Blob);
+
+  const { data } = await apiClient.post('/craftsmen/my-profile/id-card', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
   return data;

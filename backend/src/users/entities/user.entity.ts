@@ -19,7 +19,10 @@ export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ unique: true, length: 15 })
+  @Column({ unique: true, nullable: true })
+  email: string;
+
+  @Column({ unique: true, length: 15, nullable: true })
   phone: string;
 
   @Column({ length: 100 })
@@ -40,6 +43,9 @@ export class UserEntity {
 
   @Column({ default: false })
   isVerified: boolean;
+
+  @Column({ type: 'text', nullable: true })
+  pushToken: string | null;
 
   @OneToOne(() => CraftsmanEntity, (craftsman) => craftsman.user, {
     nullable: true,

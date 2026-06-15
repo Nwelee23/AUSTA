@@ -53,4 +53,13 @@ export class AdminController {
       order: { createdAt: 'ASC' },
     });
   }
+
+  @Get('craftsmen')
+  @ApiOperation({ summary: 'كل الحِرفيين [أدمن]' })
+  getAllCraftsmen() {
+    return this.craftsmenRepo.find({
+      relations: { user: true, category: true },
+      order: { createdAt: 'DESC' },
+    });
+  }
 }

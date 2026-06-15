@@ -33,7 +33,7 @@ describe('WelcomeScreen', () => {
 
     await fireEvent.press(screen.getByText('أبحث عن حِرفي'));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/phone', params: { role: 'client' } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/email', params: { role: 'client' } });
   });
 
   it('navigates to /phone with the craftsman role', async () => {
@@ -41,6 +41,6 @@ describe('WelcomeScreen', () => {
 
     await fireEvent.press(screen.getByText('أنا حِرفي وأقدّم خدمة'));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/phone', params: { role: 'craftsman' } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/email', params: { role: 'craftsman' } });
   });
 });

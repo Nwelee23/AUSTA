@@ -41,8 +41,17 @@ export class CraftsmanEntity {
   @Column({ length: 100, nullable: true })
   priceRange: string;
 
+  @Column({ length: 100, nullable: true })
+  customSpecialty: string;
+
   @Column({ nullable: true })
   idCardUrl: string;
+
+  @Column({ type: 'text', nullable: true })
+  idCardOcrText: string;
+
+  @Column({ type: 'boolean', nullable: true })
+  idCardNameMatch: boolean | null;
 
   @Column({ type: 'simple-array', nullable: true })
   portfolioUrls: string[];
@@ -52,6 +61,12 @@ export class CraftsmanEntity {
 
   @Column({ length: 15, nullable: true })
   whatsapp: string;
+
+  @Column({ type: 'float', nullable: true })
+  latitude: number;
+
+  @Column({ type: 'float', nullable: true })
+  longitude: number;
 
   @Column({ type: 'decimal', precision: 3, scale: 2, default: 0 })
   ratingAvg: number;

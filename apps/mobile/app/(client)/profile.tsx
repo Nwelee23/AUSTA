@@ -5,6 +5,7 @@ import { BottomNav } from '../../src/components/BottomNav';
 import { GradientHeader } from '../../src/components/GradientHeader';
 import { Card } from '../../src/components/Card';
 import { Avatar } from '../../src/components/Avatar';
+import { ThemeToggle } from '../../src/components/ThemeToggle';
 import { CLIENT_NAV_ITEMS } from '../../src/constants/nav';
 import { useAuthStore } from '../../src/store/auth-store';
 
@@ -35,13 +36,17 @@ export default function ClientProfileScreen() {
         <Card className="items-center gap-2 py-6">
           <Avatar label={user?.name?.charAt(0) ?? '؟'} size={72} />
           <Text className="mt-1 text-lg font-bold text-ink-900">{user?.name}</Text>
-          <Text className="text-ink-500">{user?.phone}</Text>
+          <Text className="text-ink-500">{user?.email ?? user?.phone}</Text>
           <View className="rounded-full bg-primary-50 px-3 py-1">
             <Text className="text-xs font-bold text-primary-700">عميل</Text>
           </View>
         </Card>
 
-        <View className="mt-6">
+        <View className="mt-4">
+          <ThemeToggle />
+        </View>
+
+        <View className="mt-4">
           <Button title="تسجيل الخروج" variant="outline" onPress={handleLogout} />
         </View>
       </View>

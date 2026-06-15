@@ -62,14 +62,14 @@ describe('HomeScreen', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/search', params: { categoryId: 'cat-1' } });
   });
 
-  it('navigates to /search with the entered district', async () => {
+  it('navigates to /search with the entered search query', async () => {
     (getCategories as jest.Mock).mockResolvedValue(mockCategories);
 
     await renderWithProviders(<HomeScreen />);
 
-    await fireEvent.changeText(screen.getByPlaceholderText('المنطقة (مثال: الكوفة)'), 'الكوفة');
-    await fireEvent.press(screen.getByText('بحث عن حِرفي'));
+    await fireEvent.changeText(screen.getByPlaceholderText('ابحث عن خدمة، حِرفي، أو منطقة...'), 'الكوفة');
+    await fireEvent.press(screen.getByText('بحث'));
 
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/search', params: { district: 'الكوفة' } });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/search', params: { search: 'الكوفة' } });
   });
 });

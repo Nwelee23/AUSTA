@@ -19,7 +19,8 @@ export enum PaymentMethod {
 
 export interface User {
   id: string;
-  phone: string;
+  email?: string | null;
+  phone?: string | null;
   name: string;
   role: UserRole;
   avatarUrl?: string | null;
@@ -37,6 +38,7 @@ export interface Category {
   isActive: boolean;
   sortOrder: number;
   synonyms?: string[] | null;
+  priceGuide?: string | null;
 }
 
 export interface Craftsman {
@@ -48,10 +50,14 @@ export interface Craftsman {
   bio?: string | null;
   district: string;
   priceRange?: string | null;
+  customSpecialty?: string | null;
   idCardUrl?: string | null;
+  idCardNameMatch?: boolean | null;
   portfolioUrls?: string[] | null;
   isApproved: boolean;
   whatsapp?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   ratingAvg: number;
   ratingCount: number;
   isAvailable: boolean;
@@ -69,6 +75,7 @@ export interface Booking {
   address?: string | null;
   nearestLandmark?: string | null;
   preferredTime?: string | null;
+  isUrgent: boolean;
   status: BookingStatus;
   paymentMethod: PaymentMethod;
   rejectionReason?: string | null;
@@ -82,6 +89,7 @@ export interface Review {
   bookingId: string;
   clientId: string;
   craftsmanId: string;
+  client?: { id: string; name: string };
   rating: number;
   comment?: string | null;
   createdAt: string;

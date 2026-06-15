@@ -4,12 +4,14 @@ import { Repository } from 'typeorm';
 import { BookingEntity, BookingStatus } from './entities/booking.entity';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { UserRole } from '../users/entities/user.entity';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class BookingsService {
   constructor(
     @InjectRepository(BookingEntity)
     private bookingsRepo: Repository<BookingEntity>,
+    private notificationsService: NotificationsService,
   ) {}
 
   async create(clientId: string, dto: CreateBookingDto): Promise<BookingEntity> {
@@ -18,7 +20,19 @@ export class BookingsService {
       clientId,
       preferredTime: dto.preferredTime ? new Date(dto.preferredTime) : undefined,
     });
-    return this.bookingsRepo.save(booking);
+    const saved = await this.bookingsRepo.save(booking);
+
+    const full = await this.bookingsRepo.findOne({
+      where: { id: saved.id },
+      relations: { craftsman: { user: true } },
+    });
+    void this.notificationsService.send(
+      full?.craftsman?.user?.pushToken,
+      dto.isUrgent ? '🚨 طلب عاجل جديد' : '📬 طلب جديد',
+      dto.description.slice(0, 100),
+    );
+
+    return saved;
   }
 
   async findMyBookings(userId: string, role: UserRole): Promise<BookingEntity[]> {
@@ -59,7 +73,7 @@ export class BookingsService {
   ): Promise<BookingEntity> {
     const booking = await this.bookingsRepo.findOne({
       where: { id },
-      relations: { craftsman: true },
+      relations: { craftsman: { user: true } },
     });
     if (!booking) throw new NotFoundException('الطلب غير موجود');
 
@@ -80,7 +94,29 @@ export class BookingsService {
 
     booking.status = status;
     if (rejectionReason) booking.rejectionReason = rejectionReason;
-    return this.bookingsRepo.save(booking);
+    const saved = await this.bookingsRepo.save(booking);
+
+    if (status === BookingStatus.ACCEPTED) {
+      void this.notificationsService.send(
+        saved.client.pushToken,
+        '✅ تم قبول طلبك',
+        'وافق الحِرفي على تنفيذ طلبك',
+      );
+    } else if (status === BookingStatus.REJECTED) {
+      void this.notificationsService.send(
+        saved.client.pushToken,
+        '❌ تم رفض طلبك',
+        rejectionReason ? `سبب الرفض: ${rejectionReason}` : 'تم رفض طلبك من قِبل الحِرفي',
+      );
+    } else if (status === BookingStatus.CANCELLED) {
+      void this.notificationsService.send(
+        saved.craftsman?.user?.pushToken,
+        '🚫 تم إلغاء الطلب',
+        'قام العميل بإلغاء الطلب',
+      );
+    }
+
+    return saved;
   }
 
   async complete(id: string, craftsmanUserId: string): Promise<BookingEntity> {
@@ -96,7 +132,15 @@ export class BookingsService {
       throw new BadRequestException('يجب أن يكون الطلب مقبولاً أولاً');
     }
     booking.status = BookingStatus.COMPLETED;
-    return this.bookingsRepo.save(booking);
+    const saved = await this.bookingsRepo.save(booking);
+
+    void this.notificationsService.send(
+      saved.client.pushToken,
+      '🎉 تم إنهاء الخدمة',
+      'قيّم تجربتك مع الحِرفي الآن',
+    );
+
+    return saved;
   }
 
   async findAll(status?: BookingStatus): Promise<BookingEntity[]> {

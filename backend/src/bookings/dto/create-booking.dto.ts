@@ -1,4 +1,4 @@
-import { IsString, IsUUID, IsOptional, IsDateString, IsEnum, Length, MaxLength } from 'class-validator';
+import { IsString, IsUUID, IsOptional, IsDateString, IsEnum, IsBoolean, Length, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaymentMethod } from '../entities/booking.entity';
 
@@ -37,4 +37,9 @@ export class CreateBookingDto {
   @IsOptional()
   @IsEnum(PaymentMethod)
   paymentMethod?: PaymentMethod;
+
+  @ApiPropertyOptional({ default: false, description: 'طلب عاجل/طارئ' })
+  @IsOptional()
+  @IsBoolean()
+  isUrgent?: boolean;
 }

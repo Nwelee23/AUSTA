@@ -14,7 +14,7 @@ export function BottomNav({ items, active }: { items: BottomNavItem[]; active: s
   const router = useRouter();
 
   return (
-    <SafeAreaView edges={['bottom']} className="bg-white" style={navShadow}>
+    <SafeAreaView edges={['bottom']} className="bg-surface" style={navShadow}>
       <View className="flex-row-reverse justify-around px-3 pb-1 pt-2">
         {items.map((item) => {
           const isActive = item.key === active;

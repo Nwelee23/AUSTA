@@ -11,12 +11,14 @@ import { UserEntity } from '../users/entities/user.entity';
 import { CreateCraftsmanDto } from './dto/create-craftsman.dto';
 import { UpdateCraftsmanDto } from './dto/update-craftsman.dto';
 import { FilterCraftsmenDto } from './dto/filter-craftsmen.dto';
+import { IdCardVerificationService } from './id-card-verification.service';
 
 @Injectable()
 export class CraftsmenService {
   constructor(
     @InjectRepository(CraftsmanEntity)
     private craftsmenRepo: Repository<CraftsmanEntity>,
+    private idCardVerificationService: IdCardVerificationService,
   ) {}
 
   async create(userId: string, dto: CreateCraftsmanDto): Promise<CraftsmanEntity> {
@@ -90,11 +92,34 @@ export class CraftsmenService {
     return this.craftsmenRepo.save(craftsman);
   }
 
+  async setIdCard(userId: string, imageUrl: string, imagePath: string): Promise<CraftsmanEntity> {
+    const craftsman = await this.craftsmenRepo.findOne({ where: { userId }, relations: { user: true } });
+    if (!craftsman) throw new NotFoundException('الحِرفي غير موجود');
+
+    craftsman.idCardUrl = imageUrl;
+
+    const ocrText = await this.idCardVerificationService.extractText(imagePath);
+    craftsman.idCardOcrText = ocrText;
+    craftsman.idCardNameMatch = ocrText
+      ? this.idCardVerificationService.namesMatch(ocrText, craftsman.user.name)
+      : null;
+
+    return this.craftsmenRepo.save(craftsman);
+  }
+
   // للأدمن فقط
   async approve(id: string): Promise<CraftsmanEntity> {
     const craftsman = await this.craftsmenRepo.findOne({ where: { id } });
     if (!craftsman) throw new NotFoundException('الحِرفي غير موجود');
     craftsman.isApproved = true;
+    return this.craftsmenRepo.save(craftsman);
+  }
+
+  // للأدمن فقط
+  async suspend(id: string): Promise<CraftsmanEntity> {
+    const craftsman = await this.craftsmenRepo.findOne({ where: { id } });
+    if (!craftsman) throw new NotFoundException('الحِرفي غير موجود');
+    craftsman.isApproved = false;
     return this.craftsmenRepo.save(craftsman);
   }
 

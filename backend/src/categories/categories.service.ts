@@ -25,24 +25,25 @@ export class CategoriesService {
 
   async seed(): Promise<void> {
     const categories = [
-      { nameAr: 'سباك', icon: '🔧', sortOrder: 1, synonyms: ['بلم', 'تصليح مواسير', 'صحي'] },
-      { nameAr: 'كهربائي', icon: '⚡', sortOrder: 2, synonyms: ['كهرباجي'] },
-      { nameAr: 'بنّاء', icon: '🧱', sortOrder: 3, synonyms: ['بنّاية', 'عامل بناء'] },
-      { nameAr: 'نجّار', icon: '🪚', sortOrder: 4, synonyms: ['موبيليا', 'أثاث'] },
-      { nameAr: 'صبّاغ', icon: '🎨', sortOrder: 5, synonyms: ['نقّاش', 'بوية', 'دهان'] },
-      { nameAr: 'مكيّفات', icon: '❄️', sortOrder: 6, synonyms: ['اير كندشن', 'مكينة بارد'] },
-      { nameAr: 'حدّاد', icon: '⚙️', sortOrder: 7, synonyms: ['حدادة'] },
-      { nameAr: 'دهّان سيارات', icon: '🚗', sortOrder: 8, synonyms: ['بودي سيارات', 'صبغ سيارات'] },
-      { nameAr: 'معلّم بلاط', icon: '🪟', sortOrder: 9, synonyms: ['سيراميك', 'بورسلان'] },
-      { nameAr: 'تنظيف', icon: '🧹', sortOrder: 10, synonyms: ['جلي', 'تنظيف بيوت'] },
-      { nameAr: 'حفر وحراثة', icon: '🪛', sortOrder: 11, synonyms: ['حفريات', 'سواقي'] },
+      { nameAr: 'سباك', icon: '🔧', sortOrder: 1, synonyms: ['بلم', 'تصليح مواسير', 'صحي'], priceGuide: '10,000–30,000 د.ع' },
+      { nameAr: 'كهربائي', icon: '⚡', sortOrder: 2, synonyms: ['كهرباجي'], priceGuide: '10,000–35,000 د.ع' },
+      { nameAr: 'بنّاء', icon: '🧱', sortOrder: 3, synonyms: ['بنّاية', 'عامل بناء'], priceGuide: '25,000+ د.ع (حسب المساحة)' },
+      { nameAr: 'نجّار', icon: '🪚', sortOrder: 4, synonyms: ['موبيليا', 'أثاث'], priceGuide: '15,000–80,000 د.ع' },
+      { nameAr: 'صبّاغ', icon: '🎨', sortOrder: 5, synonyms: ['نقّاش', 'بوية', 'دهان'], priceGuide: '5,000–15,000 د.ع/م²' },
+      { nameAr: 'مكيّفات', icon: '❄️', sortOrder: 6, synonyms: ['اير كندشن', 'مكينة بارد'], priceGuide: '15,000–50,000 د.ع' },
+      { nameAr: 'حدّاد', icon: '⚙️', sortOrder: 7, synonyms: ['حدادة'], priceGuide: '10,000–40,000 د.ع' },
+      { nameAr: 'دهّان سيارات', icon: '🚗', sortOrder: 8, synonyms: ['بودي سيارات', 'صبغ سيارات'], priceGuide: '50,000–250,000 د.ع' },
+      { nameAr: 'معلّم بلاط', icon: '🪟', sortOrder: 9, synonyms: ['سيراميك', 'بورسلان'], priceGuide: '10,000–20,000 د.ع/م²' },
+      { nameAr: 'تنظيف', icon: '🧹', sortOrder: 10, synonyms: ['جلي', 'تنظيف بيوت'], priceGuide: '15,000–40,000 د.ع' },
+      { nameAr: 'حفر وحراثة', icon: '🪛', sortOrder: 11, synonyms: ['حفريات', 'سواقي'], priceGuide: '30,000+ د.ع' },
       {
         nameAr: 'صيانة مولّدات كهربائية',
         icon: '🔌',
         sortOrder: 12,
         synonyms: ['مولدة', 'امبيرات', 'مولد', 'صيانة امبير'],
+        priceGuide: '15,000–50,000 د.ع',
       },
-      { nameAr: 'أخرى', icon: '🔩', sortOrder: 99, synonyms: [] },
+      { nameAr: 'أخرى', icon: '🔩', sortOrder: 99, synonyms: [], priceGuide: undefined },
     ];
 
     for (const data of categories) {

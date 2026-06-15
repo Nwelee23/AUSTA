@@ -11,6 +11,7 @@ import { GradientHeader } from '../../../src/components/GradientHeader';
 import { Card } from '../../../src/components/Card';
 import { Avatar } from '../../../src/components/Avatar';
 import { Skeleton } from '../../../src/components/Skeleton';
+import { InfoRow } from '../../../src/components/InfoRow';
 import { getBooking, updateBookingStatus, completeBooking } from '../../../src/api/bookings';
 import { BookingStatus, PaymentMethod } from '../../../src/types';
 
@@ -18,15 +19,6 @@ const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   [PaymentMethod.CASH]: 'نقداً',
   [PaymentMethod.ONLINE]: 'دفع إلكتروني',
 };
-
-function InfoRow({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
-  return (
-    <View className="border-b border-ink-50 pb-2.5">
-      <Text className="text-right text-xs text-ink-400">{label}</Text>
-      <Text className={`text-right ${danger ? 'text-red-600' : 'text-ink-800'}`}>{value}</Text>
-    </View>
-  );
-}
 
 export default function CraftsmanBookingDetailScreen() {
   const queryClient = useQueryClient();
@@ -81,7 +73,10 @@ export default function CraftsmanBookingDetailScreen() {
     );
   }
 
-  const callClient = () => Linking.openURL(`tel:${booking.client.phone}`);
+  const contactClient = () => {
+    if (booking.client.phone) Linking.openURL(`tel:${booking.client.phone}`);
+    else if (booking.client.email) Linking.openURL(`mailto:${booking.client.email}`);
+  };
 
   return (
     <View className="flex-1 bg-ink-50">
@@ -90,37 +85,48 @@ export default function CraftsmanBookingDetailScreen() {
       <ScrollView className="flex-1 px-4" contentContainerClassName="gap-4 pb-8 pt-5">
         <Card>
           <View className="flex-row items-center justify-between">
-            <StatusBadge status={booking.status} />
+            <View className="flex-row items-center gap-2">
+              <StatusBadge status={booking.status} />
+              {booking.isUrgent ? (
+                <View className="rounded-full bg-red-100 px-2 py-0.5">
+                  <Text className="text-xs font-bold text-red-600">🚨 عاجل</Text>
+                </View>
+              ) : null}
+            </View>
             <View className="flex-row items-center gap-2">
               <View className="items-end">
                 <Text className="text-lg font-bold text-ink-900">{booking.client.name}</Text>
-                <Text className="text-sm text-ink-500">{booking.client.phone}</Text>
+                <Text className="text-sm text-ink-500">{booking.client.phone ?? booking.client.email}</Text>
               </View>
               <Avatar label={booking.client.name?.charAt(0) ?? '؟'} size={48} />
             </View>
           </View>
-          <Pressable
-            onPress={callClient}
-            className="mt-3 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-50 py-3 active:bg-primary-100"
-          >
-            <Text className="font-bold text-primary-700">📞 اتصل بالعميل</Text>
-          </Pressable>
+          {booking.client.phone || booking.client.email ? (
+            <Pressable
+              onPress={contactClient}
+              className="mt-3 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-50 py-3 active:bg-primary-100"
+            >
+              <Text className="font-bold text-primary-700">
+                {booking.client.phone ? '📞 اتصل بالعميل' : '📧 راسل العميل'}
+              </Text>
+            </Pressable>
+          ) : null}
         </Card>
 
         <Card>
           <BookingStepper status={booking.status} />
         </Card>
 
-        <Card className="gap-2.5">
-          <InfoRow label="الوصف" value={booking.description} />
-          <InfoRow label="المنطقة" value={booking.district} />
-          {booking.address ? <InfoRow label="العنوان" value={booking.address} /> : null}
-          {booking.nearestLandmark ? <InfoRow label="أقرب نقطة دالة" value={booking.nearestLandmark} /> : null}
-          <InfoRow label="طريقة الدفع" value={PAYMENT_LABELS[booking.paymentMethod]} />
-          <View>
-            <Text className="text-right text-xs text-ink-400">تاريخ الطلب</Text>
-            <Text className="text-right text-ink-800">{new Date(booking.createdAt).toLocaleString('ar-IQ')}</Text>
-          </View>
+        <Card className="gap-3">
+          <InfoRow icon="📝" label="الوصف" value={booking.description} />
+          <InfoRow icon="📍" label="المنطقة" value={booking.district} />
+          {booking.address ? <InfoRow icon="🏠" label="العنوان" value={booking.address} /> : null}
+          {booking.nearestLandmark ? <InfoRow icon="🧭" label="أقرب نقطة دالة" value={booking.nearestLandmark} /> : null}
+          {booking.preferredTime ? (
+            <InfoRow icon="🕐" label="الوقت المفضّل" value={new Date(booking.preferredTime).toLocaleString('ar-IQ')} />
+          ) : null}
+          <InfoRow icon="💳" label="طريقة الدفع" value={PAYMENT_LABELS[booking.paymentMethod]} />
+          <InfoRow icon="🗓️" label="تاريخ الطلب" value={new Date(booking.createdAt).toLocaleString('ar-IQ')} />
         </Card>
 
         {booking.status === BookingStatus.PENDING ? (

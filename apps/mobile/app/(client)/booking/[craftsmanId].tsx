@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import NetInfo from '@react-native-community/netinfo';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -31,6 +31,7 @@ export default function CreateBookingScreen() {
   const [preferredTime, setPreferredTime] = useState<Date | null>(null);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PaymentMethod.CASH);
+  const [isUrgent, setIsUrgent] = useState(false);
   const [error, setError] = useState('');
   const enqueueBooking = useBookingQueueStore((state) => state.enqueue);
 
@@ -68,6 +69,7 @@ export default function CreateBookingScreen() {
       nearestLandmark: nearestLandmark.trim() || undefined,
       preferredTime: preferredTime?.toISOString(),
       paymentMethod,
+      isUrgent,
     };
 
     const netState = await NetInfo.fetch();
@@ -169,6 +171,21 @@ export default function CreateBookingScreen() {
               onChange={onChangePreferredTime}
             />
           ) : null}
+        </Card>
+
+        <Card>
+          <View className="flex-row items-center justify-between">
+            <Switch
+              value={isUrgent}
+              onValueChange={setIsUrgent}
+              trackColor={{ true: '#dc2626', false: '#cbd5e1' }}
+            />
+            <Text className="text-right text-sm font-semibold text-ink-700">⚡ هل الطلب عاجل/طارئ؟</Text>
+          </View>
+          <Text className="mt-2 text-right text-xs text-ink-500">
+            للحالات الطارئة (تسرب مياه، انقطاع كهرباء كامل...) — قد يستجيب الحِرفي بأولوية أعلى وقد
+            يُحتسب أجر إضافي
+          </Text>
         </Card>
 
         <Card>

@@ -11,14 +11,14 @@ import { login } from '../../src/api/auth';
 import { useAuthStore } from '../../src/store/auth-store';
 import { UserRole } from '../../src/types';
 
-const PHONE_REGEX = /^07\d{9}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function PhoneScreen() {
+export default function EmailScreen() {
   const router = useRouter();
   const { role } = useLocalSearchParams<{ role?: UserRole }>();
   const setAuth = useAuthStore((state) => state.setAuth);
 
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [needsName, setNeedsName] = useState(false);
   const [error, setError] = useState('');
@@ -30,7 +30,7 @@ export default function PhoneScreen() {
       router.replace(data.user.role === UserRole.CRAFTSMAN ? '/dashboard' : '/home');
     },
     onError: (err: any) => {
-      const message = err?.response?.data?.message ?? 'حدث خطأ، حاول مرة أخرى';
+      const message = err?.response?.data?.message ?? 'تعذّر الاتصال بالخادم، حاول مرة أخرى';
       const msg = Array.isArray(message) ? message[0] : message;
       if (typeof msg === 'string' && msg.includes('الاسم والدور')) {
         setNeedsName(true);
@@ -42,8 +42,8 @@ export default function PhoneScreen() {
   });
 
   const handleSubmit = () => {
-    if (!PHONE_REGEX.test(phone)) {
-      setError('رقم الموبايل غير صحيح (مثال: 07801234567)');
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setError('البريد الإلكتروني غير صحيح (مثال: name@email.com)');
       return;
     }
     if (needsName && name.trim().length < 2) {
@@ -52,7 +52,7 @@ export default function PhoneScreen() {
     }
     setError('');
     mutation.mutate({
-      phone,
+      email: email.trim().toLowerCase(),
       role: role ?? UserRole.CLIENT,
       ...(name.trim() ? { name: name.trim() } : {}),
     });
@@ -77,15 +77,16 @@ export default function PhoneScreen() {
 
           <GlassCard className="w-full">
             <Text className="text-right text-2xl font-bold text-white">تسجيل الدخول</Text>
-            <Text className="text-right text-white/70">أدخل رقم موبايلك للدخول الفوري</Text>
+            <Text className="text-right text-white/70">أدخل بريدك الإلكتروني للدخول الفوري</Text>
 
             <GlassTextField
-              label="رقم الموبايل"
-              placeholder="07xxxxxxxxx"
-              keyboardType="phone-pad"
-              maxLength={11}
-              value={phone}
-              onChangeText={setPhone}
+              label="البريد الإلكتروني"
+              placeholder="name@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={setEmail}
               error={!needsName ? error : undefined}
             />
 

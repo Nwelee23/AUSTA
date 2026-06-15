@@ -28,6 +28,9 @@ export class CategoryEntity {
   @Column({ type: 'simple-array', nullable: true })
   synonyms: string[];
 
+  @Column({ length: 100, nullable: true })
+  priceGuide: string;
+
   @OneToMany(() => CraftsmanEntity, (craftsman) => craftsman.category)
   craftsmen: CraftsmanEntity[];
 

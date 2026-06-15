@@ -1,5 +1,5 @@
 import { screen, fireEvent, waitFor } from '@testing-library/react-native';
-import PhoneScreen from '../app/(auth)/phone';
+import EmailScreen from '../app/(auth)/email';
 import { login } from '../src/api/auth';
 import { renderWithProviders } from '../src/test/test-utils';
 
@@ -14,38 +14,38 @@ jest.mock('../src/api/auth', () => ({
   login: jest.fn(),
 }));
 
-describe('PhoneScreen', () => {
+describe('EmailScreen', () => {
   beforeEach(() => {
     mockReplace.mockClear();
     (login as jest.Mock).mockReset();
   });
 
-  it('shows a validation error for an invalid phone number', async () => {
-    await renderWithProviders(<PhoneScreen />);
+  it('shows a validation error for an invalid email', async () => {
+    await renderWithProviders(<EmailScreen />);
 
-    await fireEvent.changeText(screen.getByPlaceholderText('07xxxxxxxxx'), '12345');
+    await fireEvent.changeText(screen.getByPlaceholderText('name@email.com'), 'not-an-email');
     await fireEvent.press(screen.getByText('دخول'));
 
-    expect(screen.getByText('رقم الموبايل غير صحيح (مثال: 07801234567)')).toBeTruthy();
+    expect(screen.getByText('البريد الإلكتروني غير صحيح (مثال: name@email.com)')).toBeTruthy();
     expect(login).not.toHaveBeenCalled();
   });
 
-  it('logs in and navigates home for a valid phone number', async () => {
+  it('logs in and navigates home for a valid email', async () => {
     (login as jest.Mock).mockResolvedValue({
       accessToken: 'token',
-      user: { id: '1', phone: '07701234567', name: 'تجربة', role: 'client' },
+      user: { id: '1', email: 'test@austa.iq', name: 'تجربة', role: 'client' },
       isNewUser: false,
     });
 
-    await renderWithProviders(<PhoneScreen />);
+    await renderWithProviders(<EmailScreen />);
 
-    await fireEvent.changeText(screen.getByPlaceholderText('07xxxxxxxxx'), '07701234567');
+    await fireEvent.changeText(screen.getByPlaceholderText('name@email.com'), 'Test@Austa.iq');
     await fireEvent.press(screen.getByText('دخول'));
 
     await waitFor(() => {
       expect(mockReplace).toHaveBeenCalledWith('/home');
     });
 
-    expect((login as jest.Mock).mock.calls[0][0]).toEqual({ phone: '07701234567', role: 'client' });
+    expect((login as jest.Mock).mock.calls[0][0]).toEqual({ email: 'test@austa.iq', role: 'client' });
   });
 });

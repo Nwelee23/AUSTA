@@ -38,8 +38,8 @@ export class AuthService {
     user: Partial<UserEntity>;
     isNewUser: boolean;
   }> {
-    const phone = dto.phone.trim();
-    let user = await this.usersRepo.findOne({ where: { phone } });
+    const email = dto.email.trim().toLowerCase();
+    let user = await this.usersRepo.findOne({ where: { email } });
     let isNewUser = false;
 
     if (!user) {
@@ -50,7 +50,7 @@ export class AuthService {
         throw new BadRequestException('الدور غير صحيح');
       }
       user = this.usersRepo.create({
-        phone,
+        email,
         name: dto.name.trim(),
         role: dto.role,
         isVerified: true,
@@ -59,7 +59,7 @@ export class AuthService {
       isNewUser = true;
     }
 
-    const payload = { sub: user.id, phone: user.phone, role: user.role };
+    const payload = { sub: user.id, email: user.email, role: user.role };
     const accessToken = this.jwtService.sign(payload);
 
     const { ...safeUser } = user;
@@ -113,5 +113,10 @@ export class AuthService {
     });
     if (!user) throw new UnauthorizedException('المستخدم غير موجود');
     return user;
+  }
+
+  async setPushToken(userId: string, token: string): Promise<{ message: string }> {
+    await this.usersRepo.update(userId, { pushToken: token });
+    return { message: 'تم حفظ رمز الإشعارات' };
   }
 }
